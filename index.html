@@ -1418,7 +1418,7 @@ const MTIMES = ["8:15 AM", "8:37 AM", "8:59 AM", "9:21 AM", "9:43 AM", "10:05 AM
 const BLUE = "#005D8C";
 const LBLUE = "#C1E0EC";
 const DBLUE = "#004870";
-const APP_VERSION = "2026.12.07.3";
+const APP_VERSION = "2026.12.07.4";
 const HEADSHOTS = {
   "Alexander Delavan": "alexander-delevan.jpg",
   "Ashley Carmon": "ashley-carmon.jpg",
@@ -2474,35 +2474,56 @@ function approxBase64Bytes(dataUrl) {
 // Compress an image File down to ~150-300KB JPEG with proper EXIF orientation
 // before uploading. iPhone photos can be 3-5MB straight from the camera; without
 // this, the Firebase RTDB write either times out or bloats the gallery payload.
-async function compressImage(file, maxDim = 1600, quality = 0.75) {
-  let bitmap;
+// Loads the picked photo once, with time limits so a stalled decode can never leave the
+// button stuck on "Uploading…" (seen on iPhones, Dec. 2026: createImageBitmap could hang on
+// large camera photos). The <img> path goes first; createImageBitmap is the fallback.
+function photoTimeout(p, ms, label) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(label)), ms);
+    Promise.resolve(p).then(v => {
+      clearTimeout(t);
+      resolve(v);
+    }, e => {
+      clearTimeout(t);
+      reject(e);
+    });
+  });
+}
+async function loadPhotoSource(file) {
   try {
-    bitmap = await createImageBitmap(file, {
-      imageOrientation: 'from-image'
-    });
-  } catch (e) {
-    // Fallback for browsers without createImageBitmap support.
-    // window.Image explicitly: bare `Image` here is the destructured icon
-    // component from window.iconComponents, not the DOM constructor.
-    bitmap = await new Promise((resolve, reject) => {
+    return await photoTimeout(new Promise((resolve, reject) => {
       const img = new window.Image();
+      const url = URL.createObjectURL(file);
       img.onload = () => resolve(img);
-      img.onerror = reject;
-      img.src = URL.createObjectURL(file);
-    });
+      img.onerror = () => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch (_) {}
+        reject(new Error("read"));
+      };
+      img.src = url;
+    }), 15000, "read");
+  } catch (e) {
+    return await photoTimeout(createImageBitmap(file), 15000, "read");
   }
-  const w0 = bitmap.width || bitmap.naturalWidth;
-  const h0 = bitmap.height || bitmap.naturalHeight;
+}
+function drawPhoto(src, maxDim, quality) {
+  const w0 = src.naturalWidth || src.width,
+    h0 = src.naturalHeight || src.height;
+  if (!w0 || !h0) throw new Error("read");
   const scale = Math.min(1, maxDim / Math.max(w0, h0));
-  const w = Math.round(w0 * scale);
-  const h = Math.round(h0 * scale);
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(bitmap, 0, 0, w, h);
-  if (bitmap.close) bitmap.close();
-  return canvas.toDataURL('image/jpeg', quality);
+  canvas.width = Math.round(w0 * scale);
+  canvas.height = Math.round(h0 * scale);
+  canvas.getContext('2d').drawImage(src, 0, 0, canvas.width, canvas.height);
+  const out = canvas.toDataURL('image/jpeg', quality);
+  canvas.width = 0;
+  canvas.height = 0;
+  if (!out || out.length < 200) throw new Error("read");
+  return out;
+}
+async function compressImage(file, maxDim = 1600, quality = 0.75) {
+  return drawPhoto(await loadPhotoSource(file), maxDim, quality);
 }
 
 // Style tokens use CSS variables defined in <head>, so dark mode just flips `data-theme`
@@ -3803,6 +3824,43 @@ const AppComponent = function App() {
     }
   });
 
+  // Reconnect to the live database whenever the app comes back to the screen. A phone that slept
+  // or changed networks can keep a dead connection for a minute or more, and until it notices,
+  // every live screen (photos, check-in, sign-ups, announcements) sits on "Loading". Forcing a
+  // fresh connection on return makes those screens load right away.
+  useEffect(() => {
+    let hiddenAt = 0,
+      last = 0;
+    const kick = force => {
+      try {
+        const now = Date.now();
+        if (now - last < 4000) return;
+        if (!force && (!hiddenAt || now - hiddenAt < 15000)) return;
+        last = now;
+        hiddenAt = 0;
+        const db = window.firebase && window.firebase.database && window.firebase.database();
+        if (db && typeof db.goOffline === "function" && typeof db.goOnline === "function") {
+          db.goOffline();
+          db.goOnline();
+        }
+      } catch (e) {}
+    };
+    const onVis = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+      } else {
+        kick(false);
+      }
+    };
+    const onOnline = () => kick(true);
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("online", onOnline);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("online", onOnline);
+    };
+  }, []);
+
   // App sign-up tracking for the staff report (Info > App Sign-ups): each signed-in device records
   // itself under shared/lpg-appuse/{person}/{device}. Nothing personal: time, installed or not,
   // notifications on or off, phone type and app version.
@@ -4198,14 +4256,19 @@ const AppComponent = function App() {
   const addPhoto = useCallback(async file => {
     if (!file) return;
     setUploadingPhoto(true);
+    let step = "read";
     try {
-      // Compress with progressively smaller dimensions/quality until under the per-photo
-      // byte cap. Hard-reject if even the smallest pass is still too big, so a single
-      // huge photo can't blow past Spark storage limits.
-      let dataUrl = await compressImage(file, 2048, 0.85);
-      if (approxBase64Bytes(dataUrl) > MAX_PHOTO_BYTES) dataUrl = await compressImage(file, 1600, 0.8);
-      if (approxBase64Bytes(dataUrl) > MAX_PHOTO_BYTES) dataUrl = await compressImage(file, 1280, 0.7);
-      if (approxBase64Bytes(dataUrl) > MAX_PHOTO_BYTES) dataUrl = await compressImage(file, 1024, 0.6);
+      // Decode once, then shrink until under the per-photo byte cap. Every slow step has a
+      // time limit, so the button always comes back and the person is told what happened.
+      const src = await loadPhotoSource(file);
+      let dataUrl = null;
+      for (const [dim, q] of [[2048, 0.85], [1600, 0.8], [1280, 0.7], [1024, 0.6]]) {
+        dataUrl = drawPhoto(src, dim, q);
+        if (approxBase64Bytes(dataUrl) <= MAX_PHOTO_BYTES) break;
+      }
+      try {
+        if (src.close) src.close();else if (src.src) URL.revokeObjectURL(src.src);
+      } catch (_) {}
       if (approxBase64Bytes(dataUrl) > MAX_PHOTO_BYTES) {
         try {
           alert("That photo is too large to upload. Please try a different one.");
@@ -4218,29 +4281,31 @@ const AppComponent = function App() {
         by: user?.n || "Unknown",
         at: new Date().toLocaleString()
       };
-      const base = await freshPhotos();
+      step = "save";
+      let base = photos;
+      try {
+        base = await photoTimeout(freshPhotos(), 8000, "save");
+      } catch (e) {}
       const updated = [newPhoto, ...base.filter(x => x.id !== newPhoto.id)];
       const visible = updated.slice(0, GALLERY_VISIBLE_MAX);
       const overflow = updated.slice(GALLERY_VISIBLE_MAX);
+      await photoTimeout(window.storage.set("lpg-photos", JSON.stringify(visible), true), 45000, "save");
       setPhotos(visible);
-      try {
-        await window.storage.set("lpg-photos", JSON.stringify(visible), true);
-      } catch (e) {}
       if (overflow.length) {
         // Move the photos that fell out of the live feed into the archive (staff download only).
         let archive = [];
         try {
-          const r = await window.storage.get("lpg-photos-archive", true);
+          const r = await photoTimeout(window.storage.get("lpg-photos-archive", true), 8000, "save");
           if (r) archive = JSON.parse(r.value) || [];
         } catch (e) {}
         const merged = [...overflow, ...archive].slice(0, GALLERY_TOTAL_MAX - GALLERY_VISIBLE_MAX);
         try {
-          await window.storage.set("lpg-photos-archive", JSON.stringify(merged), true);
+          await photoTimeout(window.storage.set("lpg-photos-archive", JSON.stringify(merged), true), 45000, "save");
         } catch (e) {}
       }
     } catch (err) {
       try {
-        alert("Couldn't upload that photo. Try a different one.");
+        alert(step === "save" ? "Couldn't save that photo. Check your connection and try again." : "Couldn't read that photo. Try a different one.");
       } catch (_) {}
     } finally {
       setUploadingPhoto(false);
@@ -9941,7 +10006,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
 // release triggers a fresh install + old caches get cleared.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const v = "2026.12.07.3";
+    const v = "2026.12.07.4";
     navigator.serviceWorker.register('sw.js?v=' + v, { scope: './' }).catch(() => {});
   });
 }
