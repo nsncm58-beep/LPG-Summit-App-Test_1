@@ -1418,7 +1418,7 @@ const MTIMES = ["8:15 AM", "8:37 AM", "8:59 AM", "9:21 AM", "9:43 AM", "10:05 AM
 const BLUE = "#005D8C";
 const LBLUE = "#C1E0EC";
 const DBLUE = "#004870";
-const APP_VERSION = "2026.11.10.3";
+const APP_VERSION = "2026.12.07.1";
 const HEADSHOTS = {
   "Alexander Delavan": "alexander-delevan.jpg",
   "Ashley Carmon": "ashley-carmon.jpg",
@@ -3645,6 +3645,8 @@ const AppComponent = function App() {
     } catch (e) {}
     setInstallPrompt(null);
   };
+  // Skipping the install takes two taps: the small footer line opens a confirm sheet first.
+  const [installSkipAsk, setInstallSkipAsk] = useState(false);
 
   // Reset the auto-scroll flag whenever the signed-in user changes (incl. sign out)
   useEffect(() => {
@@ -4328,7 +4330,12 @@ const AppComponent = function App() {
       textAlign: "center",
       overflowY: "auto"
     }
-  }, /*#__PURE__*/React.createElement(SummitLogo, {
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minHeight: 8
+    }
+  }), /*#__PURE__*/React.createElement(SummitLogo, {
     size: "large",
     light: true
   }), /*#__PURE__*/React.createElement("div", {
@@ -4392,15 +4399,74 @@ const AppComponent = function App() {
       marginBottom: 8
     }
   }, "On Android (use Chrome):"), /*#__PURE__*/React.createElement("div", null, "1. Tap the ", /*#__PURE__*/React.createElement("b", null, "\u22EE"), " menu in the top right"), /*#__PURE__*/React.createElement("div", null, "2. Tap ", /*#__PURE__*/React.createElement("b", null, "Add to Home screen"), " (or ", /*#__PURE__*/React.createElement("b", null, "Install app"), ")"), /*#__PURE__*/React.createElement("div", null, "3. Confirm, then open the app from your home screen"))), /*#__PURE__*/React.createElement("div", {
-    onClick: dismissInstallPrompt,
     style: {
-      marginTop: 26,
+      flex: 1,
+      minHeight: 28
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    onClick: () => setInstallSkipAsk(true),
+    style: {
+      fontSize: 11.5,
+      opacity: 0.45,
+      cursor: "pointer",
+      padding: "8px 12px"
+    }
+  }, "Can't install? Use the browser"), installSkipAsk && /*#__PURE__*/React.createElement("div", {
+    onClick: () => setInstallSkipAsk(false),
+    style: {
+      position: "fixed",
+      inset: 0,
+      zIndex: 5001,
+      background: "rgba(0,0,0,0.55)",
+      display: "flex",
+      alignItems: "flex-end",
+      padding: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    onClick: e => e.stopPropagation(),
+    style: {
+      background: "#fff",
+      color: "#1d2430",
+      borderRadius: 22,
+      padding: "22px 20px 18px",
+      width: "100%",
+      maxWidth: 420,
+      margin: "0 auto",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 18,
+      fontWeight: 800
+    }
+  }, "Use the browser instead?"), /*#__PURE__*/React.createElement("div", {
+    style: {
       fontSize: 14,
-      opacity: 0.75,
-      textDecoration: "underline",
+      color: "#555",
+      lineHeight: 1.45,
+      margin: "8px 0 16px"
+    }
+  }, "You may miss meeting reminders unless the app is on your home screen."), /*#__PURE__*/React.createElement("div", {
+    onClick: () => setInstallSkipAsk(false),
+    style: {
+      background: "#005D8C",
+      color: "#fff",
+      fontWeight: 700,
+      fontSize: 16,
+      padding: 14,
+      borderRadius: 12,
       cursor: "pointer"
     }
-  }, "Continue in browser for now")) : null;
+  }, "Go back and install"), /*#__PURE__*/React.createElement("div", {
+    onClick: dismissInstallPrompt,
+    style: {
+      color: "#777",
+      fontSize: 13.5,
+      marginTop: 6,
+      padding: "8px 12px",
+      cursor: "pointer"
+    }
+  }, "Use the browser anyway")))) : null;
 
   // ================= BETWEEN SHOWS (automatic) =================
   // The full app is open from OFF_DAYS_BEFORE days before the Summit until OFF_DAYS_AFTER days
@@ -9618,7 +9684,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
 // release triggers a fresh install + old caches get cleared.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const v = "2026.11.10.3";
+    const v = "2026.12.07.1";
     navigator.serviceWorker.register('sw.js?v=' + v, { scope: './' }).catch(() => {});
   });
 }
