@@ -1418,7 +1418,7 @@ const MTIMES = ["8:15 AM", "8:37 AM", "8:59 AM", "9:21 AM", "9:43 AM", "10:05 AM
 const BLUE = "#005D8C";
 const LBLUE = "#C1E0EC";
 const DBLUE = "#004870";
-const APP_VERSION = "2026.12.07.2";
+const APP_VERSION = "2026.12.07.3";
 const HEADSHOTS = {
   "Alexander Delavan": "alexander-delevan.jpg",
   "Ashley Carmon": "ashley-carmon.jpg",
@@ -3561,7 +3561,6 @@ function AppUseReport({
     i: infoOf(u)
   }));
   const cOpen = rows.filter(r => r.i.opened).length,
-    cInst = rows.filter(r => r.i.installed).length,
     cPush = rows.filter(r => r.i.push).length;
   const q = (search || "").trim().toLowerCase();
   const shown = rows.filter(r => filter === "none" ? !r.i.opened : filter === "nopush" ? !r.i.push : true).filter(r => q ? (r.u.n + " " + r.u.c).toLowerCase().includes(q) : true);
@@ -3628,7 +3627,7 @@ function AppUseReport({
       padding: "0 20px 10px",
       lineHeight: 1.45
     }
-  }, "Staff only. Shows who has signed in on a phone, added the app to their home screen and turned on notifications. Use the search bar above to find someone."), data.err && /*#__PURE__*/React.createElement("div", {
+  }, "Staff only. Shows who has signed in and who has turned on notifications. Use the search bar above to find someone."), data.err && /*#__PURE__*/React.createElement("div", {
     style: {
       margin: "0 16px 10px",
       fontSize: 14,
@@ -3640,7 +3639,7 @@ function AppUseReport({
       gap: 8,
       padding: "0 16px"
     }
-  }, tile(cOpen, "Signed in"), tile(cInst, "Installed"), tile(cPush, "Notifications")), /*#__PURE__*/React.createElement("div", {
+  }, tile(cOpen, "Signed in"), tile(cPush, "Notifications on")), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8,
@@ -3712,14 +3711,14 @@ function AppUseReport({
       flexWrap: "wrap",
       marginTop: 7
     }
-  }, mark(i.opened, "Signed in"), mark(i.installed, "Installed", i.opened && !i.known), mark(i.push, "Notifications")))))), /*#__PURE__*/React.createElement("div", {
+  }, mark(i.opened, "Signed in"), mark(i.push, "Notifications")))))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 12.5,
       color: C.faint,
       padding: "10px 20px 0",
       lineHeight: 1.45
     }
-  }, "Tracking began Dec. 7, 2026. A \"?\" under Installed means that person has not opened the app since then; it fills in the next time they do."));
+  }, "Tracking began Dec. 7, 2026. Someone who signed in before then shows up the next time they open the app."));
 }
 const AppComponent = function App() {
   const [user, setUser] = useState(() => {
@@ -8211,7 +8210,7 @@ const AppComponent = function App() {
       id: "appuse",
       label: "App Sign-ups",
       icon: Users,
-      desc: "Staff only: who has signed in, installed the app and turned on notifications"
+      desc: "Staff only: who has signed in and turned on notifications"
     }] : []), ...(isStaffUser && PASSWORDS_ON ? [{
       id: "passwords",
       label: "Attendee Passwords",
@@ -9942,7 +9941,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
 // release triggers a fresh install + old caches get cleared.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const v = "2026.12.07.2";
+    const v = "2026.12.07.3";
     navigator.serviceWorker.register('sw.js?v=' + v, { scope: './' }).catch(() => {});
   });
 }
