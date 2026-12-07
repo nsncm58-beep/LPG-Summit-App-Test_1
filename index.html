@@ -1418,7 +1418,7 @@ const MTIMES = ["8:15 AM", "8:37 AM", "8:59 AM", "9:21 AM", "9:43 AM", "10:05 AM
 const BLUE = "#005D8C";
 const LBLUE = "#C1E0EC";
 const DBLUE = "#004870";
-const APP_VERSION = "2026.12.07.1";
+const APP_VERSION = "2026.12.07.2";
 const HEADSHOTS = {
   "Alexander Delavan": "alexander-delevan.jpg",
   "Ashley Carmon": "ashley-carmon.jpg",
@@ -3499,6 +3499,228 @@ function userNoteRows(u, notesObj, opts) {
 function regKey(name) {
   return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
+
+// Staff-only report (Info > App Sign-ups): who has opened the app on a phone, whether it is on
+// the home screen, and whether notifications are on. Reads shared/lpg-appuse (written by each
+// signed-in device) plus shared/pushTokens, so people who turned notifications on before this
+// screen existed still count.
+function AppUseReport({
+  search
+}) {
+  const [data, setData] = React.useState(null);
+  const [filter, setFilter] = React.useState("all");
+  const [tick, setTick] = React.useState(0);
+  React.useEffect(() => {
+    let live = true;
+    setData(null);
+    (async () => {
+      const out = {
+        use: {},
+        tok: {},
+        err: false
+      };
+      const limit = p => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 12000))]);
+      try {
+        const db = window.firebase.database();
+        const a = await limit(db.ref("shared/lpg-appuse").once("value"));
+        out.use = a && a.val && a.val() || {};
+        const b = await limit(db.ref("shared/pushTokens").once("value"));
+        out.tok = b && b.val && b.val() || {};
+      } catch (e) {
+        out.err = true;
+      }
+      if (live) setData(out);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [tick]);
+  const people = USERS.filter(u => u.r !== "staff").slice().sort((a, b) => a.n.localeCompare(b.n));
+  const infoOf = u => {
+    const k = regKey(u.n);
+    const devs = Object.values(data && data.use && data.use[k] || {}).filter(d => d && typeof d === "object");
+    const t = data && data.tok && data.tok[k];
+    const hasTok = !!(t && typeof t === "object" && Object.keys(t).length);
+    return {
+      opened: devs.length > 0 || hasTok,
+      installed: devs.some(d => d.app),
+      known: devs.length > 0,
+      push: hasTok || devs.some(d => d.push),
+      last: devs.reduce((m, d) => Math.max(m, d.at || 0), 0)
+    };
+  };
+  if (!data) return /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "24px 20px",
+      fontSize: 15,
+      color: C.muted
+    }
+  }, "Loading...");
+  const rows = people.map(u => ({
+    u,
+    i: infoOf(u)
+  }));
+  const cOpen = rows.filter(r => r.i.opened).length,
+    cInst = rows.filter(r => r.i.installed).length,
+    cPush = rows.filter(r => r.i.push).length;
+  const q = (search || "").trim().toLowerCase();
+  const shown = rows.filter(r => filter === "none" ? !r.i.opened : filter === "nopush" ? !r.i.push : true).filter(r => q ? (r.u.n + " " + r.u.c).toLowerCase().includes(q) : true);
+  const tile = (n, label) => /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 0,
+      background: C.tint,
+      borderRadius: 14,
+      padding: "12px 8px",
+      textAlign: "center"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 900,
+      color: C.tintText
+    }
+  }, n, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 13,
+      fontWeight: 700,
+      opacity: 0.7
+    }
+  }, " / ", people.length)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...OVER,
+      fontSize: 10,
+      color: C.tintText,
+      marginTop: 3
+    }
+  }, label));
+  const chip = (id, label) => /*#__PURE__*/React.createElement("div", {
+    key: id,
+    onClick: () => setFilter(id),
+    style: {
+      padding: "8px 13px",
+      borderRadius: 18,
+      fontSize: 13.5,
+      fontWeight: 700,
+      cursor: "pointer",
+      whiteSpace: "nowrap",
+      background: filter === id ? C.accent : "transparent",
+      color: filter === id ? "#fff" : C.text,
+      border: "1.5px solid " + (filter === id ? C.accent : "var(--lpg-border)")
+    }
+  }, label);
+  const mark = (on, label, unknown) => /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 12,
+      fontWeight: 700,
+      padding: "3px 8px",
+      borderRadius: 8,
+      whiteSpace: "nowrap",
+      background: on ? C.tint : "transparent",
+      color: on ? C.tintText : C.faint,
+      border: on ? "1px solid transparent" : "1px dashed var(--lpg-border)"
+    }
+  }, on ? "\u2713 " : unknown ? "? " : "\u2013 ", label);
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: C.muted,
+      padding: "0 20px 10px",
+      lineHeight: 1.45
+    }
+  }, "Staff only. Shows who has signed in on a phone, added the app to their home screen and turned on notifications. Use the search bar above to find someone."), data.err && /*#__PURE__*/React.createElement("div", {
+    style: {
+      margin: "0 16px 10px",
+      fontSize: 14,
+      color: C.muted
+    }
+  }, "Couldn't load the latest numbers. Check your connection and tap Refresh."), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      padding: "0 16px"
+    }
+  }, tile(cOpen, "Signed in"), tile(cInst, "Installed"), tile(cPush, "Notifications")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      padding: "12px 16px 4px",
+      flexWrap: "wrap",
+      alignItems: "center"
+    }
+  }, chip("all", "Everyone"), chip("none", "Not signed in (" + (people.length - cOpen) + ")"), chip("nopush", "No notifications (" + (people.length - cPush) + ")"), /*#__PURE__*/React.createElement("div", {
+    onClick: () => setTick(t => t + 1),
+    style: {
+      marginLeft: "auto",
+      padding: "8px 12px",
+      fontSize: 13.5,
+      fontWeight: 700,
+      cursor: "pointer",
+      color: C.accent,
+      whiteSpace: "nowrap",
+      display: "flex",
+      alignItems: "center",
+      gap: 5
+    }
+  }, /*#__PURE__*/React.createElement(RefreshCw, {
+    size: 14
+  }), "Refresh")), /*#__PURE__*/React.createElement("div", {
+    className: "lpg-list"
+  }, shown.length === 0 && /*#__PURE__*/React.createElement("div", {
+    className: "lpg-row",
+    style: {
+      color: C.muted,
+      fontSize: 14.5
+    }
+  }, "No one matches."), shown.map(({
+    u,
+    i
+  }) => /*#__PURE__*/React.createElement("div", {
+    key: u.n,
+    className: "lpg-row",
+    style: {
+      alignItems: "flex-start",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 0
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 15.5,
+      fontWeight: 700
+    }
+  }, u.n), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: C.faint,
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap"
+    }
+  }, u.c, i.last ? " \u00b7 last opened " + new Date(i.last).toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  }) : ""), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 6,
+      flexWrap: "wrap",
+      marginTop: 7
+    }
+  }, mark(i.opened, "Signed in"), mark(i.installed, "Installed", i.opened && !i.known), mark(i.push, "Notifications")))))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12.5,
+      color: C.faint,
+      padding: "10px 20px 0",
+      lineHeight: 1.45
+    }
+  }, "Tracking began Dec. 7, 2026. A \"?\" under Installed means that person has not opened the app since then; it fills in the next time they do."));
+}
 const AppComponent = function App() {
   const [user, setUser] = useState(() => {
     try {
@@ -3581,6 +3803,31 @@ const AppComponent = function App() {
       return false;
     }
   });
+
+  // App sign-up tracking for the staff report (Info > App Sign-ups): each signed-in device records
+  // itself under shared/lpg-appuse/{person}/{device}. Nothing personal: time, installed or not,
+  // notifications on or off, phone type and app version.
+  useEffect(() => {
+    if (!user || !user.n) return;
+    try {
+      if (!window.firebase || !window.firebase.database) return;
+      let did = localStorage.getItem("lpg-device-id");
+      if (!did) {
+        did = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem("lpg-device-id", did);
+      }
+      const ua = navigator.userAgent;
+      const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const p = window.firebase.database().ref("shared/lpg-appuse/" + regKey(user.n) + "/" + did).set({
+        at: Date.now(),
+        app: !!standalone,
+        push: !!pushEnabled,
+        os: /iPad|iPhone|iPod/.test(ua) ? "ios" : /Android/i.test(ua) ? "android" : "other",
+        v: APP_VERSION
+      });
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }, [user?.n, pushEnabled]);
   const [pushStatus, setPushStatus] = useState(""); // "", "enabling", "granted", "denied", "ios-needs-install", "not-configured", "unsupported", "error"
   const [pushError, setPushError] = useState("");
   const [mapZoom, setMapZoom] = useState(false);
@@ -7960,7 +8207,12 @@ const AppComponent = function App() {
       label: "Notifications",
       icon: Bell,
       desc: "Meeting reminder preferences"
-    }, ...(isStaffUser && PASSWORDS_ON ? [{
+    }, ...(isStaffUser ? [{
+      id: "appuse",
+      label: "App Sign-ups",
+      icon: Users,
+      desc: "Staff only: who has signed in, installed the app and turned on notifications"
+    }] : []), ...(isStaffUser && PASSWORDS_ON ? [{
       id: "passwords",
       label: "Attendee Passwords",
       icon: Lock,
@@ -8963,7 +9215,13 @@ const AppComponent = function App() {
       color: C.text,
       lineHeight: 1.5
     }
-  }, "With both switches on, meeting reminders reach you even when your phone is locked or the app is closed. On iPhone and iPad, add the app to your Home Screen first."))), tab === 3 && infoSection === "passwords" && isStaffUser && /*#__PURE__*/React.createElement("div", null, backLink("Event Info"), /*#__PURE__*/React.createElement("div", {
+  }, "With both switches on, meeting reminders reach you even when your phone is locked or the app is closed. On iPhone and iPad, add the app to your Home Screen first."))), tab === 3 && infoSection === "appuse" && isStaffUser && /*#__PURE__*/React.createElement("div", null, backLink("Event Info"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 10
+    }
+  }), /*#__PURE__*/React.createElement(AppUseReport, {
+    search: search
+  })), tab === 3 && infoSection === "passwords" && isStaffUser && /*#__PURE__*/React.createElement("div", null, backLink("Event Info"), /*#__PURE__*/React.createElement("div", {
     style: {
       height: 10
     }
@@ -9684,7 +9942,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
 // release triggers a fresh install + old caches get cleared.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const v = "2026.12.07.1";
+    const v = "2026.12.07.2";
     navigator.serviceWorker.register('sw.js?v=' + v, { scope: './' }).catch(() => {});
   });
 }
