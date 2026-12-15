@@ -1418,7 +1418,7 @@ const MTIMES = ["8:15 AM", "8:37 AM", "8:59 AM", "9:21 AM", "9:43 AM", "10:05 AM
 const BLUE = "#005D8C";
 const LBLUE = "#C1E0EC";
 const DBLUE = "#004870";
-const APP_VERSION = "2026.12.15.2";
+const APP_VERSION = "2026.12.15.3";
 const HEADSHOTS = {
   "Alexander Delavan": "alexander-delevan.jpg",
   "Ashley Carmon": "ashley-carmon.jpg",
@@ -2351,7 +2351,8 @@ const DEACTIVATION_UNLOCK_MS = new Date(2026, 8, 4).getTime(); // Fri Sept 4, 20
 // screen instead ("see you soon" before, thank-you after); staff get a button into the full app.
 // Nothing to switch by hand: load the next Summit's EVENT_DATES and data and the window moves with it.
 const OFF_DAYS_BEFORE = 7;
-const OFF_DAYS_AFTER = 7;
+// 61 days: Nate asked on Dec. 15, 2026 for every Summit app to stay fully open for two months after its show ends.
+const OFF_DAYS_AFTER = 61;
 function summitPhase(now) {
   const d = Object.values(EVENT_DATES),
     f = d[0],
@@ -5492,7 +5493,7 @@ const AppComponent = function App() {
   const isStaffUser = user.r === "staff";
   const EV_DAYS = Object.keys(EVENT_DATES);
   const evDateLabel = dn => `${dn}, ${AP_MONTHS[EVENT_DATES[dn][1]]} ${EVENT_DATES[dn][2]}`;
-  const dirAttendees = USERS.filter(u => u.r === "retailer").sort((a, b) => a.c.localeCompare(b.c));
+  const dirAttendees = USERS.filter(u => u.r === "retailer").sort((a, b) => a.n.localeCompare(b.n));
   // Every one-on-one this user has, in slot order (user.w = second event day, user.t = third).
   // Keys match the stored notes, so nothing saved before this refresh is lost.
   const myMeetings = MEETINGS_LIVE ? [[EV_DAYS[1], "w"], [EV_DAYS[2], "t"]].flatMap(([dn, k]) => (user[k] || []).map((m, i) => m ? {
@@ -5675,7 +5676,7 @@ const AppComponent = function App() {
   const tabs = ["Schedule", "Partners", "Attendees", "Event Info", "Notes"];
   const roleLabel = user.r === "partner" ? "Partner" : user.r === "retailer" ? "Retailer" : "Staff";
   const partnerList = Object.entries(PARTNERS).sort((a, b) => a[0].localeCompare(b[0]));
-  const retailerUsers = USERS.filter(u => u.r === "retailer").sort((a, b) => a.c.localeCompare(b.c));
+  const retailerUsers = USERS.filter(u => u.r === "retailer").sort((a, b) => a.n.localeCompare(b.n));
   const openProfile = u => {
     setTab(2);
     setSearch("");
@@ -6529,7 +6530,7 @@ const AppComponent = function App() {
     const n = notes[m.key] || {};
     const isPartnerCo = !!PARTNERS[m.name];
     const who = meetingPeopleOf(m);
-    const reps = isPartnerCo ? PARTNER_REPS[m.name] || [] : [];
+    const reps = isPartnerCo ? (PARTNER_REPS[m.name] || []).slice().sort((a, b) => a.n.localeCompare(b.n)) : [];
     const from = {
       tab,
       detail
@@ -7448,7 +7449,7 @@ const AppComponent = function App() {
             });
           }
         });
-        const shown = q ? pairs.filter(p => p.retailer.toLowerCase().includes(q) || p.retailerCo.toLowerCase().includes(q) || p.partner.toLowerCase().includes(q)) : pairs;
+        const shown = (q ? pairs.filter(p => p.retailer.toLowerCase().includes(q) || p.retailerCo.toLowerCase().includes(q) || p.partner.toLowerCase().includes(q)) : pairs).slice().sort((a, b) => String(a[Object.keys(a)[0]]).localeCompare(String(b[Object.keys(b)[0]])));
         if (shown.length > 0) masterSlots.push({
           time,
           type: "meeting",
@@ -7743,7 +7744,7 @@ const AppComponent = function App() {
     })));
   })(), tab === 1 && detail?.type === "partner" && (() => {
     const mt = !isStaffUser ? meetingWith(detail.name) : null;
-    const reps = PARTNER_REPS[detail.name] || [];
+    const reps = (PARTNER_REPS[detail.name] || []).slice().sort((a, b) => a.n.localeCompare(b.n));
     return /*#__PURE__*/React.createElement("div", null, backLink("All Partners"), /*#__PURE__*/React.createElement("div", {
       style: {
         ...N.card,
@@ -9349,7 +9350,7 @@ const AppComponent = function App() {
     }
   }, "Staff only. Use the search bar above to find someone fast.", Date.now() < DEACTIVATION_UNLOCK_MS && " Account deactivation unlocks after the Summit ends (Sept 4)."), (() => {
     const q = search.trim().toLowerCase();
-    const list = USERS.filter(u => q ? (u.n + " " + u.c + " " + u.pw).toLowerCase().includes(q) : true);
+    const list = USERS.filter(u => q ? (u.n + " " + u.c + " " + u.pw).toLowerCase().includes(q) : true).sort((a, b) => a.n.localeCompare(b.n));
     const groups = [["Staff", "staff"], ["Retailers", "retailer"], ["Partners & Speaker", "partner"]];
     return groups.map(([label, role]) => {
       const rows = list.filter(u => u.r === role);
@@ -10113,7 +10114,7 @@ window.SUMMIT_HAPTICS = true;
 // release triggers a fresh install + old caches get cleared.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const v = "2026.12.15.2";
+    const v = "2026.12.15.3";
     navigator.serviceWorker.register('sw.js?v=' + v, { scope: './' }).catch(() => {});
   });
 }
