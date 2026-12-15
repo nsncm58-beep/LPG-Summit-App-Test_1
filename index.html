@@ -1418,7 +1418,7 @@ const MTIMES = ["8:15 AM", "8:37 AM", "8:59 AM", "9:21 AM", "9:43 AM", "10:05 AM
 const BLUE = "#005D8C";
 const LBLUE = "#C1E0EC";
 const DBLUE = "#004870";
-const APP_VERSION = "2026.12.15.3";
+const APP_VERSION = "2026.12.15.4";
 const HEADSHOTS = {
   "Alexander Delavan": "alexander-delevan.jpg",
   "Ashley Carmon": "ashley-carmon.jpg",
@@ -2191,6 +2191,20 @@ const TERMS = [{
   h: "Contact",
   b: "If you have any questions about these Terms or about the data practices described herein, please contact the LP Gas event team. Contact details for on-site personnel are available in the Help & Emergency section of this App."
 }];
+
+// People lists are alphabetized by LAST name (Nate, 2026-12-15). lastFirst("Damon Di Giorgio") is
+// "di giorgio damon": name suffixes are dropped and particles such as Di, De, Van stay with the surname.
+function lastFirst(n) {
+  const p = String(n || "").trim().split(/\s+/);
+  if (p.length < 2) return String(n || "").toLowerCase();
+  while (p.length > 2 && /^(jr\.?|sr\.?|ii|iii|iv|cgcs)$/i.test(p[p.length - 1])) p.pop();
+  let i = p.length - 1;
+  while (i > 1 && /^(di|de|del|della|van|von|der|la|le|st\.?)$/i.test(p[i - 1])) i--;
+  return (p.slice(i).join(" ") + " " + p.slice(0, i).join(" ")).toLowerCase();
+}
+function byLast(a, b) {
+  return lastFirst(a.n).localeCompare(lastFirst(b.n));
+}
 function getInitials(name) {
   return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
 }
@@ -3557,7 +3571,7 @@ function AppUseReport({
       live = false;
     };
   }, [tick]);
-  const people = USERS.filter(u => u.r !== "staff").slice().sort((a, b) => a.n.localeCompare(b.n));
+  const people = USERS.filter(u => u.r !== "staff").slice().sort(byLast);
   const infoOf = u => {
     const k = regKey(u.n);
     const devs = Object.values(data && data.use && data.use[k] || {}).filter(d => d && typeof d === "object");
@@ -4227,7 +4241,7 @@ const AppComponent = function App() {
     } catch (e) {}
   }, []);
   const exportRegistration = useCallback(() => {
-    const roster = USERS.filter(u => u.r !== "staff").slice().sort((a, b) => a.n.localeCompare(b.n));
+    const roster = USERS.filter(u => u.r !== "staff").slice().sort(byLast);
     const header = ["Name", "Company", "Role", "Checked In", "Golfing", "Clubs", "Hand"];
     const rows = roster.map(u => {
       const r = {
@@ -5493,7 +5507,7 @@ const AppComponent = function App() {
   const isStaffUser = user.r === "staff";
   const EV_DAYS = Object.keys(EVENT_DATES);
   const evDateLabel = dn => `${dn}, ${AP_MONTHS[EVENT_DATES[dn][1]]} ${EVENT_DATES[dn][2]}`;
-  const dirAttendees = USERS.filter(u => u.r === "retailer").sort((a, b) => a.n.localeCompare(b.n));
+  const dirAttendees = USERS.filter(u => u.r === "retailer").sort(byLast);
   // Every one-on-one this user has, in slot order (user.w = second event day, user.t = third).
   // Keys match the stored notes, so nothing saved before this refresh is lost.
   const myMeetings = MEETINGS_LIVE ? [[EV_DAYS[1], "w"], [EV_DAYS[2], "t"]].flatMap(([dn, k]) => (user[k] || []).map((m, i) => m ? {
@@ -5676,7 +5690,7 @@ const AppComponent = function App() {
   const tabs = ["Schedule", "Partners", "Attendees", "Event Info", "Notes"];
   const roleLabel = user.r === "partner" ? "Partner" : user.r === "retailer" ? "Retailer" : "Staff";
   const partnerList = Object.entries(PARTNERS).sort((a, b) => a[0].localeCompare(b[0]));
-  const retailerUsers = USERS.filter(u => u.r === "retailer").sort((a, b) => a.n.localeCompare(b.n));
+  const retailerUsers = USERS.filter(u => u.r === "retailer").sort(byLast);
   const openProfile = u => {
     setTab(2);
     setSearch("");
@@ -6530,7 +6544,7 @@ const AppComponent = function App() {
     const n = notes[m.key] || {};
     const isPartnerCo = !!PARTNERS[m.name];
     const who = meetingPeopleOf(m);
-    const reps = isPartnerCo ? (PARTNER_REPS[m.name] || []).slice().sort((a, b) => a.n.localeCompare(b.n)) : [];
+    const reps = isPartnerCo ? (PARTNER_REPS[m.name] || []).slice().sort(byLast) : [];
     const from = {
       tab,
       detail
@@ -7449,7 +7463,7 @@ const AppComponent = function App() {
             });
           }
         });
-        const shown = (q ? pairs.filter(p => p.retailer.toLowerCase().includes(q) || p.retailerCo.toLowerCase().includes(q) || p.partner.toLowerCase().includes(q)) : pairs).slice().sort((a, b) => String(a[Object.keys(a)[0]]).localeCompare(String(b[Object.keys(b)[0]])));
+        const shown = (q ? pairs.filter(p => p.retailer.toLowerCase().includes(q) || p.retailerCo.toLowerCase().includes(q) || p.partner.toLowerCase().includes(q)) : pairs).slice().sort((a, b) => lastFirst(a[Object.keys(a)[0]]).localeCompare(lastFirst(b[Object.keys(b)[0]])));
         if (shown.length > 0) masterSlots.push({
           time,
           type: "meeting",
@@ -7744,7 +7758,7 @@ const AppComponent = function App() {
     })));
   })(), tab === 1 && detail?.type === "partner" && (() => {
     const mt = !isStaffUser ? meetingWith(detail.name) : null;
-    const reps = (PARTNER_REPS[detail.name] || []).slice().sort((a, b) => a.n.localeCompare(b.n));
+    const reps = (PARTNER_REPS[detail.name] || []).slice().sort(byLast);
     return /*#__PURE__*/React.createElement("div", null, backLink("All Partners"), /*#__PURE__*/React.createElement("div", {
       style: {
         ...N.card,
@@ -9350,7 +9364,7 @@ const AppComponent = function App() {
     }
   }, "Staff only. Use the search bar above to find someone fast.", Date.now() < DEACTIVATION_UNLOCK_MS && " Account deactivation unlocks after the Summit ends (Sept 4)."), (() => {
     const q = search.trim().toLowerCase();
-    const list = USERS.filter(u => q ? (u.n + " " + u.c + " " + u.pw).toLowerCase().includes(q) : true).sort((a, b) => a.n.localeCompare(b.n));
+    const list = USERS.filter(u => q ? (u.n + " " + u.c + " " + u.pw).toLowerCase().includes(q) : true).sort(byLast);
     const groups = [["Staff", "staff"], ["Retailers", "retailer"], ["Partners & Speaker", "partner"]];
     return groups.map(([label, role]) => {
       const rows = list.filter(u => u.r === role);
@@ -9816,7 +9830,7 @@ const AppComponent = function App() {
       size: 13
     }), "Saved automatically on this device")));
   })(), tab === 5 && user.r === "staff" && (() => {
-    const roster = USERS.filter(u => u.r !== "staff").slice().sort((a, b) => a.n.localeCompare(b.n));
+    const roster = USERS.filter(u => u.r !== "staff").slice().sort(byLast);
     const q = search.trim().toLowerCase();
     const shown = q ? roster.filter(u => u.n.toLowerCase().includes(q) || u.c.toLowerCase().includes(q)) : roster;
     const regOf = n => ({
@@ -10114,7 +10128,7 @@ window.SUMMIT_HAPTICS = true;
 // release triggers a fresh install + old caches get cleared.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const v = "2026.12.15.3";
+    const v = "2026.12.15.4";
     navigator.serviceWorker.register('sw.js?v=' + v, { scope: './' }).catch(() => {});
   });
 }
