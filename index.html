@@ -1418,7 +1418,7 @@ const MTIMES = ["8:15 AM", "8:37 AM", "8:59 AM", "9:21 AM", "9:43 AM", "10:05 AM
 const BLUE = "#005D8C";
 const LBLUE = "#C1E0EC";
 const DBLUE = "#004870";
-const APP_VERSION = "2026.12.07.4";
+const APP_VERSION = "2026.12.15.2";
 const HEADSHOTS = {
   "Alexander Delavan": "alexander-delevan.jpg",
   "Ashley Carmon": "ashley-carmon.jpg",
@@ -5719,23 +5719,43 @@ const AppComponent = function App() {
       setAvatarMenu(v => !v);
       setBellOpen(false);
     },
+    "aria-label": "Your profile menu",
     style: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      background: "rgba(255,255,255,0.18)",
-      border: "1px solid rgba(255,255,255,0.28)",
+      position: "relative",
+      width: 42,
+      height: 42,
+      flexShrink: 0,
+      cursor: "pointer",
+      filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.4))"
+    }
+  }, /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 44 44",
+    width: "42",
+    height: "42",
+    style: {
+      display: "block"
+    }
+  }, /*#__PURE__*/React.createElement("polygon", {
+    points: "42.80,22.00 42.45,23.34 41.48,24.56 40.14,25.61 38.76,26.49 37.63,27.31 36.97,28.20 36.81,29.30 37.03,30.67 37.38,32.28 37.59,33.96 37.41,35.51 36.71,36.71 35.51,37.41 33.96,37.59 32.28,37.38 30.68,37.03 29.30,36.81 28.20,36.97 27.31,37.63 26.49,38.76 25.61,40.14 24.56,41.48 23.34,42.45 22.00,42.80 20.66,42.45 19.44,41.48 18.39,40.14 17.51,38.76 16.69,37.63 15.80,36.97 14.70,36.81 13.33,37.03 11.72,37.38 10.04,37.59 8.49,37.41 7.29,36.71 6.59,35.51 6.41,33.96 6.62,32.28 6.97,30.67 7.19,29.30 7.03,28.20 6.37,27.31 5.24,26.49 3.86,25.61 2.52,24.56 1.55,23.34 1.20,22.00 1.55,20.66 2.52,19.44 3.86,18.39 5.24,17.51 6.37,16.69 7.03,15.80 7.19,14.70 6.97,13.33 6.62,11.72 6.41,10.04 6.59,8.49 7.29,7.29 8.49,6.59 10.04,6.41 11.72,6.62 13.32,6.97 14.70,7.19 15.80,7.03 16.69,6.37 17.51,5.24 18.39,3.86 19.44,2.52 20.66,1.55 22.00,1.20 23.34,1.55 24.56,2.52 25.61,3.86 26.49,5.24 27.31,6.37 28.20,7.03 29.30,7.19 30.68,6.97 32.28,6.62 33.96,6.41 35.51,6.59 36.71,7.29 37.41,8.49 37.59,10.04 37.38,11.72 37.03,13.32 36.81,14.70 36.97,15.80 37.63,16.69 38.76,17.51 40.14,18.39 41.48,19.44 42.45,20.66",
+    fill: LBLUE
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "22",
+    cy: "22",
+    r: "14.500",
+    fill: "#fff"
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "absolute",
+      inset: 0,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      cursor: "pointer",
-      flexShrink: 0,
-      color: "#fff",
-      fontWeight: 700,
+      color: DBLUE,
+      fontWeight: 800,
       fontSize: 13,
-      letterSpacing: 0.5
+      letterSpacing: 0.3
     }
-  }, getInitials(user.n)), /*#__PURE__*/React.createElement("div", {
+  }, getInitials(user.n))), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1,
       position: "relative"
@@ -5792,21 +5812,52 @@ const AppComponent = function App() {
       setBellOpen(v => !v);
       setAvatarMenu(false);
     },
+    "aria-label": "Notifications",
     style: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      background: "rgba(255,255,255,0.18)",
-      border: "1px solid rgba(255,255,255,0.28)",
+      position: "relative",
+      width: 42,
+      height: 42,
+      flexShrink: 0,
+      cursor: "pointer",
+      filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.4))"
+    }
+  }, /*#__PURE__*/React.createElement("svg", {
+    viewBox: "0 0 44 44",
+    width: "42",
+    height: "42",
+    style: {
+      display: "block"
+    }
+  }, /*#__PURE__*/React.createElement("polygon", {
+    points: "42.80,22.00 42.45,23.34 41.48,24.56 40.14,25.61 38.76,26.49 37.63,27.31 36.97,28.20 36.81,29.30 37.03,30.67 37.38,32.28 37.59,33.96 37.41,35.51 36.71,36.71 35.51,37.41 33.96,37.59 32.28,37.38 30.68,37.03 29.30,36.81 28.20,36.97 27.31,37.63 26.49,38.76 25.61,40.14 24.56,41.48 23.34,42.45 22.00,42.80 20.66,42.45 19.44,41.48 18.39,40.14 17.51,38.76 16.69,37.63 15.80,36.97 14.70,36.81 13.33,37.03 11.72,37.38 10.04,37.59 8.49,37.41 7.29,36.71 6.59,35.51 6.41,33.96 6.62,32.28 6.97,30.67 7.19,29.30 7.03,28.20 6.37,27.31 5.24,26.49 3.86,25.61 2.52,24.56 1.55,23.34 1.20,22.00 1.55,20.66 2.52,19.44 3.86,18.39 5.24,17.51 6.37,16.69 7.03,15.80 7.19,14.70 6.97,13.33 6.62,11.72 6.41,10.04 6.59,8.49 7.29,7.29 8.49,6.59 10.04,6.41 11.72,6.62 13.32,6.97 14.70,7.19 15.80,7.03 16.69,6.37 17.51,5.24 18.39,3.86 19.44,2.52 20.66,1.55 22.00,1.20 23.34,1.55 24.56,2.52 25.61,3.86 26.49,5.24 27.31,6.37 28.20,7.03 29.30,7.19 30.68,6.97 32.28,6.62 33.96,6.41 35.51,6.59 36.71,7.29 37.41,8.49 37.59,10.04 37.38,11.72 37.03,13.32 36.81,14.70 36.97,15.80 37.63,16.69 38.76,17.51 40.14,18.39 41.48,19.44 42.45,20.66",
+    fill: LBLUE
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "22",
+    cy: "22",
+    r: "14.500",
+    fill: "#fff"
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "absolute",
+      inset: 0,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      cursor: "pointer",
-      flexShrink: 0
+      color: DBLUE
     }
-  }, /*#__PURE__*/React.createElement(Bell, {
-    size: 16,
-    color: "#fff"
+  }, /*#__PURE__*/React.createElement(Megaphone, {
+    size: 18
+  })), broadcasts.some(b => b.id > lastSeenBroadcast) && /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      width: 11,
+      height: 11,
+      borderRadius: 6,
+      background: "#E5352B",
+      border: "2px solid #fff"
+    }
   }))), BETWEEN_SHOWS && archiveView && /*#__PURE__*/React.createElement("div", {
     style: {
       background: "#17212b",
@@ -10001,12 +10052,68 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
   document.addEventListener('focusout', function(){ setTimeout(onchg, 80); });
 })();
 </script>
+<!-- SUMMIT:HAPTICS START -->
+<script>
+// Haptics: a light tick when something tappable is tapped (added 2026-12-15, same method as the P&Q Roundtable app).
+// Android: the vibration motor. iPhone: web apps cannot vibrate, and since iOS 26.5 only a real finger tap on a
+// real switch control makes the phone tick. So an invisible switch is slid under the finger as it comes down on
+// something tappable. If the tap lands on the switch, iOS ticks and the tap is passed on to what was underneath.
+// If it does not, the tap works as normal with no tick. Typing fields, dropdowns and the photo picker are left alone.
+// To switch it off: set window.SUMMIT_HAPTICS = false below, or add ?haptics=0 to the address when troubleshooting.
+window.SUMMIT_HAPTICS = true;
+(function(){
+  if (!window.SUMMIT_HAPTICS || /[?&]haptics=0/.test(location.search)) return;
+  var SKIP = "input,textarea,select,label,[contenteditable],canvas,video";
+  function tappable(t){
+    if (!t || !t.closest || t.closest(SKIP)) return false;
+    if (t.closest("a,button,summary,[role=button]")) return true;
+    try { return getComputedStyle(t).cursor === "pointer"; } catch(e) { return false; }
+  }
+  // Android
+  document.addEventListener("click", function(e){
+    if (e.isTrusted && navigator.vibrate && tappable(e.target)) { try { navigator.vibrate(10); } catch(_){} }
+  }, true);
+  // iPhone ("?haptics=test" lets the hand-off be checked on a computer)
+  var test = /[?&]haptics=test/.test(location.search);
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!test && (!ios || navigator.vibrate || !("switch" in HTMLInputElement.prototype))) return;
+  function start(){
+    var sw = document.createElement("input");
+    sw.type = "checkbox"; sw.id = "summit-hsw"; sw.tabIndex = -1; sw.setAttribute("switch", ""); sw.setAttribute("aria-hidden", "true");
+    sw.style.cssText = "position:fixed;left:-300px;top:-300px;z-index:2147483647;margin:0;opacity:0;transform:scale(2.4);-webkit-tap-highlight-color:transparent;touch-action:manipulation";
+    document.body.appendChild(sw);
+    var orig = null, x = 0, y = 0, offT;
+    function park(){ sw.style.left = sw.style.top = "-300px"; orig = null; }
+    document.addEventListener("touchstart", function(e){
+      var t = e.target;
+      if (t === sw) return;
+      if (e.touches.length !== 1 || !tappable(t)) return park();
+      clearTimeout(offT); orig = t; x = e.touches[0].clientX; y = e.touches[0].clientY;
+      sw.style.left = (x - sw.offsetWidth / 2) + "px"; sw.style.top = (y - sw.offsetHeight / 2) + "px";
+    }, { passive: true, capture: true });
+    document.addEventListener("touchmove", function(e){
+      if (orig && e.touches[0] && (Math.abs(e.touches[0].clientX - x) > 8 || Math.abs(e.touches[0].clientY - y) > 8)) park();
+    }, { passive: true, capture: true });
+    document.addEventListener("touchend", function(){ clearTimeout(offT); offT = setTimeout(park, 700); }, { passive: true, capture: true });
+    document.addEventListener("touchcancel", park, { passive: true, capture: true });
+    sw.addEventListener("click", function(e){
+      e.stopPropagation();
+      var t = orig, px = x, py = y; clearTimeout(offT); park();
+      var el = t && t.isConnected ? t : document.elementFromPoint(px, py);
+      while (el && typeof el.click !== "function") el = el.parentElement;   // icons inside a button are not clickable themselves
+      if (el && el !== sw) el.click();
+    });
+  }
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+<!-- SUMMIT:HAPTICS END -->
 <script>
 // Register service worker for offline support. Versioned via APP_VERSION so a new
 // release triggers a fresh install + old caches get cleared.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const v = "2026.12.07.4";
+    const v = "2026.12.15.2";
     navigator.serviceWorker.register('sw.js?v=' + v, { scope: './' }).catch(() => {});
   });
 }
